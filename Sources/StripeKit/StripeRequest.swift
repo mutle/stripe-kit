@@ -43,6 +43,41 @@ struct StripeAPIHandler {
         decoder.dateDecodingStrategy = .secondsSince1970
         decoder.keyDecodingStrategy = .convertFromSnakeCase
     }
+
+    func exchangeConnectOAuthCode(_ code: String) async throws -> String {
+        let credentials = Data("\(apiKey):".utf8).base64EncodedString()
+        var request = HTTPClientRequest(url: "https://connect.stripe.com/oauth/token")
+        request.method = .POST
+        request.headers = ["Authorization": "Basic \(credentials)",
+                           "Content-Type": "application/x-www-form-urlencoded"]
+        request.body = .string(["grant_type": "authorization_code", "code": code].queryParameters)
+
+        let response = try await execute(request)
+        let body = try await response.body.collect(upTo: 64 * 1024)
+        if (200..<300).contains(response.status.code) {
+            guard let result = try? decoder.decode(ConnectOAuthAccount.self, from: body),
+                  !result.stripeUserId.isEmpty else {
+                throw StripeConnectOAuthError.invalidResponse
+            }
+            return result.stripeUserId
+        }
+
+        guard let result = try? decoder.decode(ConnectOAuthFailure.self, from: body),
+              !result.error.isEmpty else {
+            throw StripeConnectOAuthError.invalidResponse
+        }
+        throw result.error == "invalid_grant"
+            ? StripeConnectOAuthError.rejectedCode
+            : StripeConnectOAuthError.api(code: result.error)
+    }
+
+    private struct ConnectOAuthAccount: Decodable {
+        let stripeUserId: String
+    }
+
+    private struct ConnectOAuthFailure: Decodable {
+        let error: String
+    }
     
     func send<T: Codable>(method: HTTPMethod,
                           path: String,

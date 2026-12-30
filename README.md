@@ -46,6 +46,21 @@ do {
 }
 ```
 
+### Standard Connect OAuth
+
+After validating OAuth `state` in your callback, use a `StripeClient` configured with
+your platform API key in the same mode as the authorization code:
+
+```swift
+let accountID = try await stripe.exchangeConnectOAuthCode(code)
+```
+
+The exchange returns only the connected account ID, which you can use in subsequent
+Connect requests. It does not expose OAuth tokens or remote error descriptions.
+`StripeConnectOAuthError.rejectedCode` represents Stripe's `invalid_grant`,
+`.api(code:)` carries other OAuth error codes, and `.invalidResponse` indicates an
+unexpected response. Do not retry with the same code; reusing it can revoke the connection.
+
 ## Expandable objects
 
 StripeKit supports [expandable objects](https://stripe.com/docs/api/expanding_objects) via 3 property wrappers:
