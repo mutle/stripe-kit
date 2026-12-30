@@ -763,17 +763,11 @@ public enum SessionMode: String, Codable {
     case subscription
 }
 
-public enum SessionUIMode: String, Codable {
+/// Unrecognized values decode as `nil` on optional properties instead of throwing.
+public enum SessionUIMode: String, Codable, UnrecognizedValueDecodesAsNil {
     case custom
     case embedded
     case hosted
-    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
-    case unknown
-
-    public init(from decoder: Decoder) throws {
-        let rawValue = try decoder.singleValueContainer().decode(String.self)
-        self = Self(rawValue: rawValue) ?? .unknown
-    }
 }
 
 
@@ -860,19 +854,13 @@ public struct SessionShippingOption: Codable {
     }
 }
 
-public enum SessionSubmitType: String, Codable {
+/// Unrecognized values decode as `nil` on `Session.submitType` instead of throwing.
+public enum SessionSubmitType: String, Codable, UnrecognizedValueDecodesAsNil {
     case auto
     case book
     case donate
     case pay
     case subscribe
-    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
-    case unknown
-
-    public init(from decoder: Decoder) throws {
-        let rawValue = try decoder.singleValueContainer().decode(String.self)
-        self = Self(rawValue: rawValue) ?? .unknown
-    }
 }
 
 public enum SessionStatus: String, Codable {

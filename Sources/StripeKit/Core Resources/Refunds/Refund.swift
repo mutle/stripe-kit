@@ -106,19 +106,12 @@ public enum RefundFailureReason: String, Codable {
     }
 }
 
-public enum RefundStatus: String, Codable {
+/// Unrecognized values (for example `requires_action`) decode as `nil` on `Refund.status` instead of throwing.
+public enum RefundStatus: String, Codable, UnrecognizedValueDecodesAsNil {
     case pending
     case succeeded
     case failed
     case canceled
-    case requiresAction = "requires_action"
-    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
-    case unknown
-
-    public init(from decoder: Decoder) throws {
-        let rawValue = try decoder.singleValueContainer().decode(String.self)
-        self = Self(rawValue: rawValue) ?? .unknown
-    }
 }
 
 public enum RefundReason: String, Codable {

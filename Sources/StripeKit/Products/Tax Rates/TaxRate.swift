@@ -69,28 +69,10 @@ public struct TaxRate: Codable {
     }
 }
 
-public enum TaxRateTaxType: String, Codable {
-    case amusementTax = "amusement_tax"
-    case communicationsTax = "communications_tax"
-    case gst
-    case hst
-    case igst
-    case jct
-    case leaseTax = "lease_tax"
-    case pst
-    case qst
-    case retailDeliveryFee = "retail_delivery_fee"
-    case rst
-    case salesTax = "sales_tax"
-    case serviceTax = "service_tax"
+/// Unrecognized values (for example `gst` or `hst`) decode as `nil` on `TaxRate.taxType` instead of throwing.
+public enum TaxRateTaxType: String, Codable, UnrecognizedValueDecodesAsNil {
     case vat
-    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
-    case unknown
-
-    public init(from decoder: Decoder) throws {
-        let rawValue = try decoder.singleValueContainer().decode(String.self)
-        self = Self(rawValue: rawValue) ?? .unknown
-    }
+    case salesTax = "sales_tax"
 }
 
 public struct TaxRateList: Codable {

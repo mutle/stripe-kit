@@ -551,19 +551,12 @@ public enum ConnectAccountRequirementsDisabledReason: String, Codable {
     case rejectedTermsOfService = "rejected.terms_of_service"
     case rejectedOther = "rejected.other"
     case underReview = "under_review"
+    /// Also used for values that aren't recognized by this version of StripeKit, instead of throwing.
     case other
-    case actionRequiredRequestedCapabilities = "action_required.requested_capabilities"
-    case pausedInactivity = "paused.inactivity"
-    case rejectedIncompleteVerification = "rejected.incomplete_verification"
-    case rejectedPlatformFraud = "rejected.platform_fraud"
-    case rejectedPlatformOther = "rejected.platform_other"
-    case rejectedPlatformTermsOfService = "rejected.platform_terms_of_service"
-    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
-    case unknown
 
     public init(from decoder: Decoder) throws {
         let rawValue = try decoder.singleValueContainer().decode(String.self)
-        self = Self(rawValue: rawValue) ?? .unknown
+        self = Self(rawValue: rawValue) ?? .other
     }
 }
 
@@ -584,7 +577,8 @@ public struct ConnectAccountRequirementsError: Codable {
     }
 }
 
-public enum ConnectAccountRequirementsErrorCode: String, Codable {
+/// Unrecognized values decode as `nil` on `ConnectAccountRequirementsError.code` instead of throwing.
+public enum ConnectAccountRequirementsErrorCode: String, Codable, UnrecognizedValueDecodesAsNil {
     /// The combination of the city, state, and postal code in the provided address could not be validated.
     case invalidAddressCityStatePostalCode = "invalid_address_city_state_postal_code"
     /// The street name and/or number for the provided address could not be validated.
@@ -715,13 +709,6 @@ public enum ConnectAccountRequirementsErrorCode: String, Codable {
     case invalidUrlFormat = "invalid_url_format"
     /// Generic business URLs aren't supported.
     case invalidUrlDenylisted = "invalid_url_denylisted"
-    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
-    case unknown
-
-    public init(from decoder: Decoder) throws {
-        let rawValue = try decoder.singleValueContainer().decode(String.self)
-        self = Self(rawValue: rawValue) ?? .unknown
-    }
 }
 
 public struct ConnectAccountFutureRequirements: Codable {

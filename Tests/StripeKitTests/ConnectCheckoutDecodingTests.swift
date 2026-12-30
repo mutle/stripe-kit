@@ -69,7 +69,7 @@ final class ConnectCheckoutDecodingTests: XCTestCase {
                 "created": 1767100000,
                 "percentage": 19.0,
                 "inclusive": false,
-                "tax_type": "future_tax"
+                "tax_type": "gst"
               }
             }
           ]
@@ -94,7 +94,7 @@ final class ConnectCheckoutDecodingTests: XCTestCase {
         let tax = try XCTUnwrap(session.totalDetails?.breakdown?.taxes?.first)
         XCTAssertEqual(tax.taxabilityReason, "standard_rated")
         XCTAssertEqual(tax.taxableAmount, 1000)
-        XCTAssertEqual(tax.rate?.taxType, .unknown)
+        XCTAssertNil(tax.rate?.taxType)
     }
 
     func testDecodesAccountWithUnknownDisabledReason() async throws {
@@ -117,20 +117,35 @@ final class ConnectCheckoutDecodingTests: XCTestCase {
         """
         let account = try await client(responding: json).connectAccounts.retrieve(account: "acct_123")
 
-        XCTAssertEqual(account.requirements?.disabledReason, .unknown)
-        XCTAssertEqual(account.requirements?.errors?.first?.code, .unknown)
+        XCTAssertEqual(account.requirements?.disabledReason, .other)
+        XCTAssertNil(account.requirements?.errors?.first?.code)
+        XCTAssertEqual(account.requirements?.errors?.first?.requirement, "external_account")
         XCTAssertEqual(account.requirements?.currentlyDue, ["external_account"])
     }
 
     func testKnownDisabledReasonStillDecodes() throws {
-        let data = Data(#"["rejected.platform_fraud", "requirements.past_due"]"#.utf8)
+        let data = Data(#"["rejected.fraud", "requirements.past_due"]"#.utf8)
         let reasons = try JSONDecoder().decode([ConnectAccountRequirementsDisabledReason].self, from: data)
-        XCTAssertEqual(reasons, [.rejectedPlatformFraud, .requirementsPastDue])
+        XCTAssertEqual(reasons, [.rejectedFraud, .requirementsPastDue])
     }
 
-    func testUnknownRefundStatusDecodes() throws {
-        let data = Data(#"["requires_action", "some_future_status"]"#.utf8)
-        XCTAssertEqual(try JSONDecoder().decode([RefundStatus].self, from: data), [.requiresAction, .unknown])
+    func testRefundWithUnrecognizedStatusDecodes() async throws {
+        let json = """
+        { "id": "re_123", "object": "refund", "created": 1767100000, "amount": 1000, "status": "requires_action" }
+        """
+        let refund = try await client(responding: json).refunds.retrieve(refund: "re_123", expand: nil)
+
+        XCTAssertNil(refund.status)
+        XCTAssertEqual(refund.amount, 1000)
+    }
+
+    func testRefundWithKnownStatusDecodes() async throws {
+        let json = """
+        { "id": "re_123", "object": "refund", "created": 1767100000, "status": "succeeded" }
+        """
+        let refund = try await client(responding: json).refunds.retrieve(refund: "re_123", expand: nil)
+
+        XCTAssertEqual(refund.status, .succeeded)
     }
 
     func testAccountLinkSendsReturnURL() async throws {
