@@ -69,7 +69,8 @@ public struct TaxRate: Codable {
     }
 }
 
-public enum TaxRateTaxType: String, Codable {
+/// Unrecognized values (for example `gst` or `hst`) decode as `nil` on `TaxRate.taxType` instead of throwing.
+public enum TaxRateTaxType: String, Codable, UnrecognizedValueDecodesAsNil {
     case vat
     case salesTax = "sales_tax"
 }

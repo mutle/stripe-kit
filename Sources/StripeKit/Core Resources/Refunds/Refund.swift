@@ -97,10 +97,17 @@ public enum RefundFailureReason: String, Codable {
     case insufficientFunds = "insufficient_funds"
     case declined
     case merchantRequest = "merchant_request"
+    /// Stripe's own `unknown` reason. Unrecognized values also decode to this case instead of throwing.
     case unknown
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unknown
+    }
 }
 
-public enum RefundStatus: String, Codable {
+/// Unrecognized values (for example `requires_action`) decode as `nil` on `Refund.status` instead of throwing.
+public enum RefundStatus: String, Codable, UnrecognizedValueDecodesAsNil {
     case pending
     case succeeded
     case failed

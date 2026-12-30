@@ -551,7 +551,13 @@ public enum ConnectAccountRequirementsDisabledReason: String, Codable {
     case rejectedTermsOfService = "rejected.terms_of_service"
     case rejectedOther = "rejected.other"
     case underReview = "under_review"
+    /// Also used for values that aren't recognized by this version of StripeKit, instead of throwing.
     case other
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .other
+    }
 }
 
 public struct ConnectAccountRequirementsError: Codable {
@@ -571,7 +577,8 @@ public struct ConnectAccountRequirementsError: Codable {
     }
 }
 
-public enum ConnectAccountRequirementsErrorCode: String, Codable {
+/// Unrecognized values decode as `nil` on `ConnectAccountRequirementsError.code` instead of throwing.
+public enum ConnectAccountRequirementsErrorCode: String, Codable, UnrecognizedValueDecodesAsNil {
     /// The combination of the city, state, and postal code in the provided address could not be validated.
     case invalidAddressCityStatePostalCode = "invalid_address_city_state_postal_code"
     /// The street name and/or number for the provided address could not be validated.
