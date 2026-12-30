@@ -66,6 +66,8 @@ public struct Session: Codable {
     public var customText: SessionCustomText?
     /// Configure whether a Checkout Session creates a Customer when the Checkout Session completes.
     public var customerCreation: SessionCustomerCreation?
+    /// Information about the customer collected within the Checkout Session. On API versions `2025-03-31.basil` and later this includes the shipping details.
+    public var collectedInformation: SessionCollectedInformation?
     /// The customer details including the customer’s tax exempt status and the customer’s tax IDs. Only present on Sessions in `payment` or `subscription` mode.
     public var customerDetails: SessionCustomerDetails?
     /// The timestamp at which the Checkout Session will expire
@@ -98,10 +100,10 @@ public struct Session: Codable {
     @Expandable<ShippingRate> public var shippingRate: String?
     /// The details of the customer cost of shipping, including the customer chosen ShippingRate.
     public var shippingCost: SessionShippingCost?
-    /// Shipping information for this Checkout Session.
+    /// Shipping information for this Checkout Session. Stripe moved this field to `collected_information.shipping_details` in API version `2025-03-31.basil`; use `collectedInformation` with the pinned Clover API version.
     public var shippingDetails: ShippingLabel?
     /// The shipping rate options applied to this Session.
-    public var shipppingOptions: [SessionShippingOption]?
+    public var shippingOptions: [SessionShippingOption]?
     /// Describes the type of transaction being performed by Checkout in order to customize relevant text on the page, such as the submit button. `submit_type` can only be specified on Checkout Sessions in `payment` mode, but not Checkout Sessions in `subscription` or `setup` mode.
     public var submitType: SessionSubmitType?
     /// The ID of the subscription created if one or more plans were provided.
@@ -140,6 +142,7 @@ public struct Session: Codable {
                 customFields: [SessionCustomField]? = nil,
                 customText: SessionCustomText? = nil,
                 customerCreation: SessionCustomerCreation? = nil,
+                collectedInformation: SessionCollectedInformation? = nil,
                 customerDetails: SessionCustomerDetails? = nil,
                 expiresAt: Date? = nil,
                 invoice: String? = nil,
@@ -157,7 +160,7 @@ public struct Session: Codable {
                 shippingRate: String? = nil,
                 shippingCost: SessionShippingCost? = nil,
                 shippingDetails: ShippingLabel? = nil,
-                shipppingOptions: [SessionShippingOption]? = nil,
+                shippingOptions: [SessionShippingOption]? = nil,
                 submitType: SessionSubmitType? = nil,
                 subscription: String? = nil,
                 taxIdCollection: SessionTaxIdCollection? = nil,
@@ -191,6 +194,7 @@ public struct Session: Codable {
         self.customFields = customFields
         self.customText = customText
         self.customerCreation = customerCreation
+        self.collectedInformation = collectedInformation
         self.customerDetails = customerDetails
         self.expiresAt = expiresAt
         self._invoice = Expandable(id: invoice)
@@ -208,7 +212,7 @@ public struct Session: Codable {
         self._shippingRate = Expandable(id: shippingRate)
         self.shippingCost = shippingCost
         self.shippingDetails = shippingDetails
-        self.shipppingOptions = shipppingOptions
+        self.shippingOptions = shippingOptions
         self.submitType = submitType
         self._subscription = Expandable(id: subscription)
         self.taxIdCollection = taxIdCollection
@@ -537,9 +541,30 @@ public struct SessionCurrencyConversion: Codable {
     }
 }
 
+public struct SessionCollectedInformation: Codable {
+    /// Customer’s business name for this Checkout Session.
+    public var businessName: String?
+    /// Customer’s individual name for this Checkout Session.
+    public var individualName: String?
+    /// Shipping information for this Checkout Session.
+    public var shippingDetails: ShippingLabel?
+
+    public init(businessName: String? = nil,
+                individualName: String? = nil,
+                shippingDetails: ShippingLabel? = nil) {
+        self.businessName = businessName
+        self.individualName = individualName
+        self.shippingDetails = shippingDetails
+    }
+}
+
 public struct SessionCustomerDetails: Codable {
     /// The customer’s address after a completed Checkout Session. Note: This property is populated only for sessions on or after March 30, 2022.
     public var address: Address?
+    /// The customer’s business name after a completed Checkout Session.
+    public var businessName: String?
+    /// The customer’s individual name after a completed Checkout Session.
+    public var individualName: String?
     /// The customer’s email at time of checkout.
     public var email: String?
     /// The customer’s name after a completed Checkout Session. Note: This property is populated only for sessions on or after March 30, 2022.
@@ -556,8 +581,12 @@ public struct SessionCustomerDetails: Codable {
                 name: String? = nil,
                 phone: String? = nil,
                 taxExempt: String? = nil,
-                taxIds: [SessionCustomerDetailsTaxId]? = nil) {
+                taxIds: [SessionCustomerDetailsTaxId]? = nil,
+                businessName: String? = nil,
+                individualName: String? = nil) {
         self.address = address
+        self.businessName = businessName
+        self.individualName = individualName
         self.email = email
         self.name = name
         self.phone = phone
@@ -648,10 +677,19 @@ public struct SessionLineItemTax: Codable {
     public var amount: Int?
     /// The tax rate applied.
     public var rate: TaxRate?
-    
-    public init(amount: Int? = nil, rate: TaxRate? = nil) {
+    /// The reasoning behind this tax, for example, if the product is tax exempt.
+    public var taxabilityReason: String?
+    /// The amount on which tax is calculated, in cents (or local equivalent).
+    public var taxableAmount: Int?
+
+    public init(amount: Int? = nil,
+                rate: TaxRate? = nil,
+                taxabilityReason: String? = nil,
+                taxableAmount: Int? = nil) {
         self.amount = amount
         self.rate = rate
+        self.taxabilityReason = taxabilityReason
+        self.taxableAmount = taxableAmount
     }
 }
 
@@ -729,6 +767,13 @@ public enum SessionUIMode: String, Codable {
     case custom
     case embedded
     case hosted
+    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
+    case unknown
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unknown
+    }
 }
 
 
@@ -787,10 +832,19 @@ public struct SessionShippingCostTaxes: Codable {
     public var amount: Int?
     /// The tax rate applied.
     public var rate: TaxRate?
-    
-    public init(amount: Int? = nil, rate: TaxRate? = nil) {
+    /// The reasoning behind this tax, for example, if the product is tax exempt.
+    public var taxabilityReason: String?
+    /// The amount on which tax is calculated, in cents (or local equivalent).
+    public var taxableAmount: Int?
+
+    public init(amount: Int? = nil,
+                rate: TaxRate? = nil,
+                taxabilityReason: String? = nil,
+                taxableAmount: Int? = nil) {
         self.amount = amount
         self.rate = rate
+        self.taxabilityReason = taxabilityReason
+        self.taxableAmount = taxableAmount
     }
 }
 
@@ -811,6 +865,14 @@ public enum SessionSubmitType: String, Codable {
     case book
     case donate
     case pay
+    case subscribe
+    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
+    case unknown
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unknown
+    }
 }
 
 public enum SessionStatus: String, Codable {
@@ -867,10 +929,19 @@ public struct SessionTotalDetailsBreakdownTax: Codable {
     public var amount: Int?
     /// The tax rate applied.
     public var rate: TaxRate?
-    
-    public init(amount: Int? = nil, rate: TaxRate? = nil) {
+    /// The reasoning behind this tax, for example, if the product is tax exempt.
+    public var taxabilityReason: String?
+    /// The amount on which tax is calculated, in cents (or local equivalent).
+    public var taxableAmount: Int?
+
+    public init(amount: Int? = nil,
+                rate: TaxRate? = nil,
+                taxabilityReason: String? = nil,
+                taxableAmount: Int? = nil) {
         self.amount = amount
         self.rate = rate
+        self.taxabilityReason = taxabilityReason
+        self.taxableAmount = taxableAmount
     }
 }
 

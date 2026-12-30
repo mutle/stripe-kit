@@ -33,6 +33,19 @@ class SignatureVerificationTests: XCTestCase {
         }
     }
     
+    func testVerificationWithNonUTF8Payload() throws {
+        let payload = Data([0x7b, 0xff, 0xfe, 0x7d])
+        let timestamp = String(Int(Date().timeIntervalSince1970))
+        var signed = Data("\(timestamp).".utf8)
+        signed.append(payload)
+        let hash = Data(HMAC<SHA256>.authenticationCode(for: signed, using: SymmetricKey(data: Data(secret.utf8)))).hexString
+
+        XCTAssertNoThrow(try StripeClient.verifySignature(payload: payload, header: "t=\(timestamp),v1=\(hash)", secret: secret))
+        XCTAssertThrowsError(try StripeClient.verifySignature(payload: payload, header: "t=\(timestamp),v1=abc", secret: secret)) { error in
+            XCTAssertEqual(error as? StripeSignatureError, StripeSignatureError.noMatchingSignatureFound)
+        }
+    }
+
     func testVerificationWithNonToleratedTimestamp() throws {
         // Subtracting 6 minutes
         let timestamp = String(Date().addingTimeInterval(-360).timeIntervalSince1970)

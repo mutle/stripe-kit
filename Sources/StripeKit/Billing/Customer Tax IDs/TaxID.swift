@@ -101,7 +101,13 @@ public enum TaxIDType: String, Codable {
     case uaVat = "ua_vat"
     case usEin = "us_ein"
     case zaVat = "za_vat"
+    /// Stripe's own `unknown` type. Unrecognized values also decode to this case instead of throwing.
     case unknown
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unknown
+    }
 }
 
 public struct TaxIDVerififcation: Codable {

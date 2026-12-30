@@ -125,8 +125,21 @@ public final class StripeClient {
     /// Returns a StripeClient used to interact with the Stripe APIs.
     /// - Parameter httpClient: An `HTTPClient`used to communicate wiith the Stripe API
     /// - Parameter apiKey: A Stripe API key.
-    public init(httpClient: HTTPClient, apiKey: String) {
-        handler = StripeAPIHandler(httpClient: httpClient, apiKey: apiKey)
+    public convenience init(httpClient: HTTPClient, apiKey: String) {
+        self.init(handler: StripeAPIHandler(httpClient: httpClient, apiKey: apiKey))
+    }
+
+    /// Returns a StripeClient that sends every request through a custom transport.
+    ///
+    /// Use this to route requests through your own `HTTPClient` configuration, or to stub Stripe in tests.
+    /// - Parameter apiKey: A Stripe API key.
+    /// - Parameter execute: Executes a fully built Stripe request and returns its response.
+    public convenience init(apiKey: String, execute: @escaping (HTTPClientRequest) async throws -> HTTPClientResponse) {
+        self.init(handler: StripeAPIHandler(apiKey: apiKey, execute: execute))
+    }
+
+    init(handler: StripeAPIHandler) {
+        self.handler = handler
         
         balances = StripeBalanceRoutes(apiHandler: handler)
         balanceTransactions = StripeBalanceTransactionRoutes(apiHandler: handler)

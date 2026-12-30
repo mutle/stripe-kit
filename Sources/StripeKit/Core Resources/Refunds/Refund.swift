@@ -97,7 +97,13 @@ public enum RefundFailureReason: String, Codable {
     case insufficientFunds = "insufficient_funds"
     case declined
     case merchantRequest = "merchant_request"
+    /// Stripe's own `unknown` reason. Unrecognized values also decode to this case instead of throwing.
     case unknown
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unknown
+    }
 }
 
 public enum RefundStatus: String, Codable {
@@ -105,6 +111,14 @@ public enum RefundStatus: String, Codable {
     case succeeded
     case failed
     case canceled
+    case requiresAction = "requires_action"
+    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
+    case unknown
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unknown
+    }
 }
 
 public enum RefundReason: String, Codable {

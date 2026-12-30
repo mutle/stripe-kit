@@ -552,6 +552,19 @@ public enum ConnectAccountRequirementsDisabledReason: String, Codable {
     case rejectedOther = "rejected.other"
     case underReview = "under_review"
     case other
+    case actionRequiredRequestedCapabilities = "action_required.requested_capabilities"
+    case pausedInactivity = "paused.inactivity"
+    case rejectedIncompleteVerification = "rejected.incomplete_verification"
+    case rejectedPlatformFraud = "rejected.platform_fraud"
+    case rejectedPlatformOther = "rejected.platform_other"
+    case rejectedPlatformTermsOfService = "rejected.platform_terms_of_service"
+    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
+    case unknown
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unknown
+    }
 }
 
 public struct ConnectAccountRequirementsError: Codable {
@@ -702,6 +715,13 @@ public enum ConnectAccountRequirementsErrorCode: String, Codable {
     case invalidUrlFormat = "invalid_url_format"
     /// Generic business URLs aren't supported.
     case invalidUrlDenylisted = "invalid_url_denylisted"
+    /// A fallback used when Stripe returns a value that isn't recognized by this version of StripeKit. Decoding falls back to this case instead of throwing.
+    case unknown
+
+    public init(from decoder: Decoder) throws {
+        let rawValue = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: rawValue) ?? .unknown
+    }
 }
 
 public struct ConnectAccountFutureRequirements: Codable {
